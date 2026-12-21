@@ -14,45 +14,6 @@ index b00518f8c..f52a3fb2f 100644
  	depends on F2FS_REPORT_FAKE_KERNEL_VERSION
 -	default "#1 SMP PREEMPT Tue Jul 13 00:53:27 CST 2021"
 +	default "#1 SMP PREEMPT Sun Apr 14 03:38:02 UTC 2024"
-diff --git a/fs/proc/task_mmu.c b/fs/proc/task_mmu.c
-index 547249acd..f557b8467 100644
---- a/fs/proc/task_mmu.c
-+++ b/fs/proc/task_mmu.c
-@@ -19,6 +19,9 @@
- #include <linux/shmem_fs.h>
- #include <linux/uaccess.h>
- #include <linux/mm_inline.h>
-+#if defined(CONFIG_KSU_SUSFS_SUS_KSTAT) || defined(CONFIG_KSU_SUSFS_SUS_MAP) || defined(CONFIG_KSU_SUSFS_OPEN_REDIRECT)
-+#include <linux/susfs_def.h>
-+#endif // #if defined(CONFIG_KSU_SUSFS_SUS_KSTAT) || defined(CONFIG_KSU_SUSFS_SUS_MAP) || defined(CONFIG_KSU_SUSFS_OPEN_REDIRECT)
- 
- #include <asm/elf.h>
- #include <asm/tlb.h>
-@@ -347,6 +350,13 @@ static void show_vma_header_prefix(struct seq_file *m,
- 		   MAJOR(dev), MINOR(dev), ino);
- }
- 
-+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
-+extern void susfs_sus_kstat_spoof_show_map_vma(struct inode *inode, dev_t *out_dev, unsigned long *out_ino);
-+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
-+#ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
-+extern struct srcu_struct susfs_srcu_open_redirect;
-+extern int susfs_open_redirect_spoof_show_map_vma_srcu(struct inode *inode, unsigned long *out_ino, dev_t *out_dev, char **out_spoofed_name);
-+#endif // #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
- static void
- show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
- {
-@@ -879,6 +889,10 @@ static int show_smap(struct seq_file *m, void *v)
- 	struct vm_area_struct *vma = v;
- 	struct mem_size_stats mss;
- 
-+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
-+	if (vma->vm_file && SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file)))
-+		return 0;
-+#endif
- 	memset(&mss, 0, sizeof(mss));
- 
- 	smap_gather_stats(vma, &mss);
 diff --git a/fs/proc/version.c b/fs/proc/version.c
 index 94901e8e7..67d37e8ba 100644
 --- a/fs/proc/version.c
@@ -187,17 +148,3 @@ index 258033d62..f5807b679 100644
  	r = proc_dostring(&uts_table, write, buffer, lenp, ppos);
  
  	if (write) {
-diff --git a/mm/memory.c b/mm/memory.c
-index 10dcc7f14..6f7dfb9bd 100644
---- a/mm/memory.c
-+++ b/mm/memory.c
-@@ -81,6 +81,9 @@
- #include <asm/tlbflush.h>
- #include <asm/pgtable.h>
- 
-+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
-+#include <linux/susfs_def.h>
-+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
- #include "internal.h"
- 
- #ifdef CONFIG_SPECULATIVE_PAGE_FAULT
