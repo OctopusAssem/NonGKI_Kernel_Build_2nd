@@ -1,0 +1,29 @@
+name: Release v9d kernel zip
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built zip artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: rosemary-miui_a13-v9d-20261221120836-AnyKernel3.zip
+          run-id: 50795239211
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create release and attach zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la
+          ZIP=$(find . -name "*AnyKernel3.zip" | head -n 1)
+          test -n "$ZIP"
+          gh release create v9d "$ZIP" -R OctopusAssem/NonGKI_Kernel_Build_2nd \
+            --title "rosemary v9d — SUSFS v2.4.0 (BakaSU 35184)" \
+            --notes "SUSFS v2.3.0 -> v2.4.0 kernel-side port on 4.14. Adds priority-uid-filter hooks (sys.c/ioprio.c), fixes task_mmu/memory.c hook drift from v9c. Manager: Super Manager 35184 (cert eac9123b)."
+          gh release view v9d -R OctopusAssem/NonGKI_Kernel_Build_2nd
