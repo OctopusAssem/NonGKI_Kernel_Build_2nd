@@ -43,7 +43,7 @@ env:
   NEED_SAFE_DTBO: false
   PACK_METHOD: "AnyKernel3"
   PACK_KMODULES: "false"
-  ROM_TEXT: "miui_a13-v9c"
+  ROM_TEXT: "miui_a13-v9d"
   PYTHON_VERSION: "3"
 
   PATCHES_SOURCE: "JackA1ltman/NonGKI_Kernel_Patches"
@@ -88,6 +88,12 @@ jobs:
       - name: Get necessary tools
         uses: ./.github/workflows/build-ready
 
+      - name: Stage local SUSFS v2.4.0 patch (v9d)
+        run: |
+          mkdir -p /tmp/Patches/Patch
+          gunzip -c $GITHUB_WORKSPACE/susfs_patch_to_4.14.patch.gz > /tmp/Patches/Patch/susfs_patch_to_4.14.patch
+          echo "[+] Staged local SUSFS v2.4.0 patch ($(wc -l < /tmp/Patches/Patch/susfs_patch_to_4.14.patch) lines)"
+
       - name: Patch Kernel of SUSFS
         uses: ./.github/workflows/patch-susfs
 
@@ -117,6 +123,10 @@ jobs:
            test "$(grep -c 'if (!ksu_is_manager_uid(new_uid)) disable_seccomp();' drivers/kernelsu/hook/setuid_hook.c)" = "2"
            echo "[+] Real-seccomp manager patch verified OK (2 sites)"
            echo "[+] v9: KALLSYMS_ALL intentionally NOT enabled (test)"
+           echo "[+] v9d: enable SUSFS v2.4.0 priority uid filter"
+           grep -q "config KSU_SUSFS_PRIORITY_UID_FILTER" drivers/kernelsu/Kconfig || printf '\nconfig KSU_SUSFS_PRIORITY_UID_FILTER\n\tbool "SUSFS priority uid filter"\n\tdefault y\n' >> drivers/kernelsu/Kconfig
+           echo "CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y" >> arch/arm64/configs/rosemary_defconfig
+           grep -q "CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y" arch/arm64/configs/rosemary_defconfig && echo "[+] defconfig: PRIORITY_UID_FILTER enabled"
            grep -c "static void security_dump_masked_av" security/selinux/ss/services.c || true
            echo "[+] v9b: export security_dump_masked_av instead of enabling KALLSYMS_ALL"
            sed -i 's/^static void security_dump_masked_av(/void security_dump_masked_av(/' security/selinux/ss/services.c
