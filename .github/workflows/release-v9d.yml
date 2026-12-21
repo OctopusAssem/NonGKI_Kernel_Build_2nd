@@ -21,7 +21,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -la
-          ZIP=$(find . -name "*AnyKernel3.zip" | head -n 1)
+          if [ -f anykernel.sh ]; then
+            zip -qr ak3.zip .
+            ZIP=ak3.zip
+          else
+            ZIP=$(find . -name "*AnyKernel3.zip" | head -n 1)
+          fi
           test -n "$ZIP"
           gh release create v9d "$ZIP" -R OctopusAssem/NonGKI_Kernel_Build_2nd \
             --title "rosemary v9d — SUSFS v2.4.0 (BakaSU 35184)" \
