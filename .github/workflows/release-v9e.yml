@@ -1,0 +1,44 @@
+name: Release v9e kernel zip
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download built zip artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: "50833643236"
+        run: |
+          set -euo pipefail
+          ART=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+            -q '.artifacts[] | select(.name | test("v9e") and test("AnyKernel3")) | .archive_download_url' | head -n1)
+          test -n "$ART"
+          echo "artifact: $ART"
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -o artifact.zip "$ART"
+          mkdir ex && cd ex && unzip -q ../artifact.zip
+          ls -la
+
+      - name: Create release and attach zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd ex
+          if [ -f anykernel.sh ]; then
+            zip -qr ak3.zip .
+            ZIP=ak3.zip
+          else
+            ZIP=$(find . -name "*AnyKernel3.zip" | head -n 1)
+          fi
+          test -n "$ZIP"
+          mv "$ZIP" rosemary-miui_a13-v9e-AnyKernel3.zip
+          gh release create v9e rosemary-miui_a13-v9e-AnyKernel3.zip -R "$GITHUB_REPOSITORY" \
+            --title "rosemary v9e — SUSFS v2.4.0 + root-grant fix (BakaSU 35262)" \
+            --notes "Same as v9d plus: manager driver fd is installed WITHOUT O_CLOEXEC, so ksud children inherit it through exec and root grant works while the manager keeps seccomp=Filter. Manager: SystemUI 35262 (cert eac9123b)."
+          gh release view v9e -R "$GITHUB_REPOSITORY"
