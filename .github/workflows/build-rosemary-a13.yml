@@ -141,6 +141,11 @@ jobs:
            echo "[+] v9f: export inode_doinit_with_dentry (BakaSU v1.0.0 static_export_check; KALLSYMS_ALL off)"
            sed -i 's/^static int inode_doinit_with_dentry(/int inode_doinit_with_dentry(/' security/selinux/hooks.c
            grep -q "^int inode_doinit_with_dentry(" security/selinux/hooks.c && echo "[+] inode_doinit_with_dentry is now global"
+           echo "[+] v9f: uid_policy.c needs linux/eventpoll.h for EPOLLIN on 4.14 (BakaSU #720, post-v1.0.0)"
+           if ! grep -q 'linux/eventpoll.h' drivers/kernelsu/policy/uid_policy.c; then
+             sed -i '/#include <linux\/poll.h>/a #include <linux/eventpoll.h>' drivers/kernelsu/policy/uid_policy.c
+           fi
+           grep -q 'linux/eventpoll.h' drivers/kernelsu/policy/uid_policy.c && echo "[+] eventpoll.h include present in uid_policy.c"
            # belt-and-suspenders: write_op + sel_handle_status_ops (already non-static on this tree, keep explicit)
            sed -i 's/^static ssize_t (\*write_op\[\])/ssize_t (*write_op[])/' security/selinux/selinuxfs.c || true
            sed -i 's/^static const struct file_operations sel_handle_status_ops/const struct file_operations sel_handle_status_ops/' security/selinux/selinuxfs.c || true
