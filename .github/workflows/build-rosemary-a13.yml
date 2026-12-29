@@ -1,4 +1,4 @@
-name: Build Redmi Note 10S (MIUI 14 / A13) KernelSU-Next + SUSFS
+name: Build Redmi Note 10S (MIUI 14 / A13) BakaSU v1.0.0 + SUSFS
 
 on:
   workflow_call:
@@ -43,7 +43,7 @@ env:
   NEED_SAFE_DTBO: false
   PACK_METHOD: "AnyKernel3"
   PACK_KMODULES: "false"
-  ROM_TEXT: "miui_a13-v9e"
+  ROM_TEXT: "miui_a13-v9f"
   PYTHON_VERSION: "3"
 
   PATCHES_SOURCE: "JackA1ltman/NonGKI_Kernel_Patches"
@@ -122,7 +122,7 @@ jobs:
            sed -i 's/disable_seccomp();/if (!ksu_is_manager_uid(new_uid)) disable_seccomp();/' drivers/kernelsu/hook/setuid_hook.c
            test "$(grep -c 'if (!ksu_is_manager_uid(new_uid)) disable_seccomp();' drivers/kernelsu/hook/setuid_hook.c)" = "2"
            echo "[+] Real-seccomp manager patch verified OK (2 sites)"
-           echo "[+] v9e: install manager driver fd WITHOUT O_CLOEXEC so ksud children inherit it through exec (root grant then works while the manager keeps seccomp=Filter)"
+           echo "[+] v9f(=v9e fix): install manager driver fd WITHOUT O_CLOEXEC so ksud children inherit it through exec (root grant then works while the manager keeps seccomp=Filter)"
            sed -i 's/return ksu_install_fd_with_permissions(O_CLOEXEC, 0);/return ksu_install_fd_with_permissions(0, 0);/' drivers/kernelsu/supercall/supercall.c
            grep -q "ksu_install_fd_with_permissions(0, 0);" drivers/kernelsu/supercall/supercall.c
            grep -q "ksu_install_fd_with_permissions(O_CLOEXEC, KSU_DRIVER_PERMISSION_SU_SESSION);" drivers/kernelsu/supercall/supercall.c

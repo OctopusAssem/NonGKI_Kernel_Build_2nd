@@ -1,0 +1,87 @@
+name: Release v9f kernel zip
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build run id that produced the AnyKernel3 artifact (leave empty to auto-pick latest successful build-rosemary on v9f)"
+        required: false
+        default: ""
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Resolve build run + download AnyKernel3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_RUN: ${{ github.event.inputs.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_RUN" ]; then
+            RUN_ID="$INPUT_RUN"
+          else
+            RUN_ID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/build-rosemary-a13.yml/runs?branch=v9f&status=success&per_page=5" \
+              -q '.workflow_runs[0].id')
+          fi
+          test -n "$RUN_ID"
+          echo "using run $RUN_ID"
+          ART=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+            -q '.artifacts[] | select(.name | test("AnyKernel3";"i")) | .archive_download_url' | head -n1)
+          if [ -z "$ART" ]; then
+            ART=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+              -q '.artifacts[] | select(.name | test("v9f|ak3|zip";"i")) | .archive_download_url' | head -n1)
+          fi
+          # list for debug
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" -q '.artifacts[].name'
+          test -n "$ART"
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -o artifact.zip "$ART"
+          mkdir ex && cd ex && unzip -q ../artifact.zip
+          ls -la
+          # find zip or AnyKernel tree
+          if ls *.zip >/dev/null 2>&1; then
+            ZIP=$(ls *.zip | head -1)
+            cp "$ZIP" ../rosemary-miui_a13-v9f-AnyKernel3.zip
+          elif [ -f anykernel.sh ]; then
+            zip -qr ../rosemary-miui_a13-v9f-AnyKernel3.zip .
+          else
+            # nested
+            Z=$(find . -name "*AnyKernel3*.zip" | head -1)
+            test -n "$Z"
+            cp "$Z" ../rosemary-miui_a13-v9f-AnyKernel3.zip
+          fi
+          cd ..
+          ls -la rosemary-miui_a13-v9f-AnyKernel3.zip
+          sha256sum rosemary-miui_a13-v9f-AnyKernel3.zip | tee sha.txt
+
+      - name: Publish GitHub release v9f
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<'MD'
+          ## rosemary v9f — BakaSU v1.0.0 (35341 / UAPI 7)
+
+          Matched to SystemUI manager **v1.0.0 / 35341**.
+
+          - Driver: BakaSU tag `v1.0.0` (`5a0e8dd6…`)
+          - SUSFS + rosemary spoofs kept from v9e line
+          - Manager fd **without O_CLOEXEC** (root-grant fix)
+          - Manager seccomp stays Filter
+          - Custom cert `eac9123b` in static table
+
+          Pair with: `systemui-manager-bakasu-v1.0.0-spoofed-v2only.apk`
+          MD
+          )
+          if gh release view v9f -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v9f rosemary-miui_a13-v9f-AnyKernel3.zip -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit v9f -R "$GITHUB_REPOSITORY" --title "rosemary v9f — BakaSU v1.0.0 (35341/UAPI7)" --notes "$NOTES"
+          else
+            gh release create v9f rosemary-miui_a13-v9f-AnyKernel3.zip -R "$GITHUB_REPOSITORY" \
+              --title "rosemary v9f — BakaSU v1.0.0 (35341/UAPI7)" \
+              --notes "$NOTES"
+          fi
+          gh release view v9f -R "$GITHUB_REPOSITORY"

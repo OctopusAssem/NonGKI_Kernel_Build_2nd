@@ -170,10 +170,11 @@ runs:
                 KERNELSU_AUTHOR="Baka-SU"
                 KERNELSU_NAME="BakaSU"
                 KERNELSU_ORIGIN_BRANCH="main"
+                # v9f: pin BakaSU tag v1.0.0 (driver 35341 / UAPI 7) to match SystemUI manager
                 if [[ "${{ env.SUSFS_ENABLE }}" == "true" ]]; then
-                    KERNELSU_BRANCH="7b65bde0710b5e7c6f755545cb15a4abd417f3a8"
+                    KERNELSU_BRANCH="5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
                 else
-                    KERNELSU_BRANCH="7b65bde0710b5e7c6f755545cb15a4abd417f3a8"
+                    KERNELSU_BRANCH="5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac"
                 fi
 
             else
