@@ -146,6 +146,14 @@ jobs:
              sed -i '/#include <linux\/poll.h>/a #include <linux/eventpoll.h>' drivers/kernelsu/policy/uid_policy.c
            fi
            grep -q 'linux/eventpoll.h' drivers/kernelsu/policy/uid_policy.c && echo "[+] eventpoll.h include present in uid_policy.c"
+           echo "[+] v9f: stub susfs_parse_sus_path_app_strings (BakaSU throne_tracker; not in SUSFS 2.4.0 patch)"
+           if ! grep -q 'susfs_parse_sus_path_app_strings' include/linux/susfs.h; then
+             cat >> include/linux/susfs.h << 'STUB'
+/* v9f: BakaSU v1.0.0 expects sus-path uid-filter refresh; local SUSFS 2.4.0 has priority filter only */
+static inline void susfs_parse_sus_path_app_strings(void) { }
+STUB
+           fi
+           grep -q 'susfs_parse_sus_path_app_strings' include/linux/susfs.h && echo "[+] susfs_parse_sus_path_app_strings available"
            # belt-and-suspenders: write_op + sel_handle_status_ops (already non-static on this tree, keep explicit)
            sed -i 's/^static ssize_t (\*write_op\[\])/ssize_t (*write_op[])/' security/selinux/selinuxfs.c || true
            sed -i 's/^static const struct file_operations sel_handle_status_ops/const struct file_operations sel_handle_status_ops/' security/selinux/selinuxfs.c || true
