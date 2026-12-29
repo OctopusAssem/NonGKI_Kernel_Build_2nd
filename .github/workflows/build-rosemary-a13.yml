@@ -154,6 +154,17 @@ jobs:
                >> include/linux/susfs.h
            fi
            grep -q 'susfs_parse_sus_path_app_strings' include/linux/susfs.h && echo "[+] susfs_parse_sus_path_app_strings available"
+           echo "[+] v9f: drop/stub SUS_PATH_UID_FILTER (not in SUSFS 2.4.0)"
+           python3 -c "import re,pathlib;p=pathlib.Path('drivers/kernelsu/supercall/dispatch.c');t=p.read_text();t2,n=re.subn(r'\n\s*case CMD_SUSFS_SET_SUS_PATH_UID_FILTER:\s*\{[^}]*susfs_set_sus_path_uid_filter\(arg\);[^}]*return 0;\s*\}','\n',t,count=1);assert n==1,n;p.write_text(t2);print('[+] removed SET_SUS_PATH_UID_FILTER case')"
+           if ! grep -q 'susfs_set_sus_path_uid_filter' include/linux/susfs.h; then
+             printf '%s\n' \
+               '/* v9f stub: sus-path uid filter not in SUSFS 2.4.0 */' \
+               'static inline void susfs_set_sus_path_uid_filter(void __user **user_info) { (void)user_info; }' \
+               >> include/linux/susfs.h
+           fi
+           if ! grep -q 'CMD_SUSFS_SET_SUS_PATH_UID_FILTER' include/linux/susfs_def.h; then
+             printf '%s\n' '#define CMD_SUSFS_SET_SUS_PATH_UID_FILTER 0x60031' >> include/linux/susfs_def.h
+           fi
            # belt-and-suspenders: write_op + sel_handle_status_ops (already non-static on this tree, keep explicit)
            sed -i 's/^static ssize_t (\*write_op\[\])/ssize_t (*write_op[])/' security/selinux/selinuxfs.c || true
            sed -i 's/^static const struct file_operations sel_handle_status_ops/const struct file_operations sel_handle_status_ops/' security/selinux/selinuxfs.c || true
